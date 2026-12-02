@@ -9,4 +9,5 @@ Strategy: unit tests per stage plus end-to-end pipeline tests. Run: `python -m p
 | Hand-checked features (20 events) | `test_features.py::test_hand_checked_counts` |
 | Window boundaries (09:09:59 vs 09:10:00) | `test_window_boundary_cases` |
 
-Known failures: none. Paste the latest CI run link here before submitting.
+Known failures: none.Latest passing CI run: 
+https://github.com/daniahhamadneh/securelog-ai/actions/runs/46987477796
