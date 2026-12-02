@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureLog AI report</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:24px;color:#1b2430;background:#fff}
+  h1{margin-bottom:4px} .muted{color:#667}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+  th,td{border:1px solid #d5dbe3;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#eef2f7}
+  .wrap{overflow-x:auto}
+  .tag{padding:1px 6px;border-radius:4px;background:#fde8c8}
+  @media (prefers-color-scheme:dark){
+    body{background:#12161c;color:#e6e9ee} th{background:#202733} th,td{border-color:#323b4a} .muted{color:#9aa4b2} .tag{background:#5a4320}
+  }
+</style>
+</head>
+<body>
+<h1>SecureLog AI report</h1>
+<p class="muted">Alerts mean "needs review", not "attack". Source file: {{ source }}</p>
+
+<h2>Summary</h2>
+<ul>
+  <li>Rows read: {{ total_rows }}; valid events: {{ valid_events }}; bad rows: {{ errors|length }}</li>
+  <li>Windows (account x 10 minutes): {{ n_windows }}; alerts: {{ n_alerts }}</li>
+  {% if threshold is not none %}<li>Model threshold (anomaly score): {{ "%.4f"|format(threshold) }}</li>{% endif %}
+  {% if note %}<li><strong>Note:</strong> {{ note }}</li>{% endif %}
+</ul>
+
+<h2>Time-based split</h2>
+<div class="wrap"><table>
+<tr><th>Split</th><th>First day</th><th>Last day</th><th>Windows</th></tr>
+{% for name, s in split_info.items() %}
+<tr><td>{{ name }}</td><td>{{ s.first_day }}</td><td>{{ s.last_day }}</td><td>{{ s.windows }}</td></tr>
+{% endfor %}
+</table></div>
+
+{% if results %}
+<h2>Results on the unseen test period</h2>
+<div class="wrap"><table>
+<tr><th>Detector</th><th>Precision</th><th>Recall</th><th>F1</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th></tr>
+{% for name, m in results.items() %}
+<tr><td>{{ name }}</td><td>{{ m.precision }}</td><td>{{ m.recall }}</td><td>{{ m.f1 }}</td><td>{{ m.tp }}</td><td>{{ m.fp }}</td><td>{{ m.fn }}</td><td>{{ m.tn }}</td></tr>
+{% endfor %}
+</table></div>
+<p class="muted">Confusion matrix cells: TP/FP/FN/TN counted in windows. Threshold chosen on validation, evaluated once on test.</p>
+{% endif %}
+
+<h2>Ranked alerts (top {{ alerts|length }})</h2>
+<div class="wrap"><table>
+<tr><th>#</th><th>Account</th><th>Window (UTC)</th><th>Split</th><th>Rule</th><th>Model score</th><th>Evidence</th></tr>
+{% for a in alerts %}
+<tr>
+  <td>{{ a.rank }}</td><td>{{ a.account }}</td><td>{{ a.window_start }}</td><td>{{ a.split }}</td>
+  <td>{{ "yes" if a.rule_flag else "-" }}</td><td>{{ a.model_score }}</td><td>{{ a.evidence }}</td>
+</tr>
+{% endfor %}
+</table></div>
+
+<h2>Bad rows (first {{ errors|length }})</h2>
+{% if errors %}
+<div class="wrap"><table>
+<tr><th>Line</th><th>Reason</th></tr>
+{% for e in errors %}<tr><td>{{ e.line }}</td><td>{{ e.reason }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p>No bad rows.</p>{% endif %}
+</body>
+</html>
